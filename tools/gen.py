@@ -5,10 +5,13 @@ Needs Pillow and the OFL fonts below. The results are committed.
 """
 import base64
 import io
+import json
 import math
 import random
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+import decor
 
 G = '/usr/share/fonts/truetype/google-fonts/ofl/'
 FAT = G + 'archivoblack/ArchivoBlack-Regular.ttf'
@@ -20,7 +23,9 @@ SANS = G + 'dmsans/DMSans[opsz,wght].ttf'
 MONO = G + 'anonymouspro/AnonymousPro-Bold.ttf'
 
 S = 6                       # supersampling
-H, TOP = 62, 10             # glyph cell height; rows above the capitals (accents)
+TOP = 10                    # rows above the capitals, for accents
+HEIGHTS = [62, 78]          # glyph cell height of the layouts: normal, huge
+H = HEIGHTS[0]              # that of the style being drawn
 CHARS = 'ACDEÉFGHIJLNRSTVWZPY1234567'
 WIDTH = {c: 28 for c in CHARS}
 WIDTH.update({'I': 13, 'J': 23, 'W': 36, '1': 19, 'L': 25, 'F': 25, 'E': 26, 'É': 26,
@@ -68,13 +73,15 @@ SKEL = {
 }
 
 
-def blank(w, h=H):
+def blank(w, h=None):
+    h = h or H
     return Image.new('L', (w * S, h * S), 0)
 
 
-def skeleton(ch, w, pen=7, bottom=H - 1, slant=0.0, jitter=0.0, chisel=None, rng=None,
+def skeleton(ch, w, pen=7, bottom=None, slant=0.0, jitter=0.0, chisel=None, rng=None,
              extend=False):
     """The letter drawn with a pen along my own strokes."""
+    bottom = bottom or H - 1
     im = blank(w)
     d = ImageDraw.Draw(im)
     base = 'E' if ch == 'É' else ch
@@ -119,8 +126,9 @@ def skeleton(ch, w, pen=7, bottom=H - 1, slant=0.0, jitter=0.0, chisel=None, rng
     return im
 
 
-def font_glyph(ch, w, path, bottom=H - 1, shear=0.0):
+def font_glyph(ch, w, path, bottom=None, shear=0.0):
     """The letter from a font, stretched to fill its cell."""
+    bottom = bottom or H - 1
     base = 'E' if ch == 'É' else ch
     f = ImageFont.truetype(path, 200)
     box = f.getbbox(base)
@@ -408,7 +416,7 @@ def s_melt(c, w, r):
 
 
 # ------------------------------------------------------------- newer styles ---
-def plain(c, w, path, pad=2, bottom=H - 1, shear=0.0):
+def plain(c, w, path, pad=2, bottom=None, shear=0.0):
     """A font letter centred in its cell with `pad` empty columns."""
     cell = Image.new('L', (w, H), 0)
     inner = max(4, w - 2 * pad)
@@ -518,42 +526,113 @@ def s_robot(c, w, r):
     return times(cell, grid)
 
 
-# name, drawing, tilt in degrees, font of the small words
-STYLES = [
-    ('Graffiti', s_tag, 3, COMIC), ('Zakelijk', s_business, 0, SERIF_UP),
-    ('Speels', s_playful, 7, COMIC), ('Strak', s_sleek, 0, SANS),
-    ('Bubbly', s_bubbly, -3, COMIC), ('Blok 3D', s_3d, 0, FAT),
-    ('Throw-up', s_throwup, -4, COMIC), ('Matroos', s_stripes, 0, TALL),
-    ('Druipverf', s_drip, 2, COMIC), ('Sticker', s_sticker, 5, SERIF),
-    ('Wildstyle', s_wild, -3, SERIF), ('Baksteen', s_brick, 0, FAT),
-    ('Spuitbus', s_spray, 0, COMIC), ('Zigzag', s_split, 3, TALL),
-    ('Neon', s_neon, 0, COMIC), ('Pixel', s_pixel, 0, MONO),
-    ('Skyline', s_blocks, -2, FAT), ('Gesmolten', s_melt, 3, COMIC),
-    ('Stencil', s_stencil, 0, TALL), ('Krijtbord', s_chalk, 2, SERIF),
-    ('Finishvlag', s_checker, -3, FAT), ('Stationsbord', s_led, 0, MONO),
-    ('Haast', s_speed, 0, SERIF), ('Retro', s_shadow, 2, SERIF),
-    ('Golfslag', s_wave, 0, COMIC), ('Naaiwerk', s_stitch, -2, SERIF),
-    ('Stripboek', s_halftone, 3, FAT), ('Verfspetters', s_splat, 5, COMIC),
-    ('Krant', s_paper, 0, SERIF_UP), ('Typemachine', s_typewriter, 0, MONO),
-    ('Disco', s_disco, 4, FAT), ('Winter', s_snow, 0, SANS),
-    ('Dubbel', s_inline, 0, FAT), ('Sterrenhemel', s_stars, 0, SERIF),
-    ('Kalligrafie', s_calligraphy, 0, SERIF), ('Robot', s_robot, 0, MONO),
+def s_bones(c, w, r):
+    m = small(skeleton(c, w, 5, bottom=H - 2))
+    big = small(skeleton(c, w, 5, bottom=H - 2))
+    d = ImageDraw.Draw(big)
+    base = 'E' if c == 'É' else c
+    for stroke in SKEL[base]:           # knobs on the ends of every stroke
+        for px_, py_ in (stroke[0], stroke[-1]):
+            x = 3 + px_ * (w - 7)
+            y = TOP + 3 + py_ * (H - 2 - TOP - 6)
+            for dx in (-2, 2):
+                d.ellipse([x + dx - 2, y - 2, x + dx + 2, y + 2], fill=255)
+    joint = pattern(m.size, lambda x, y: y % 13 < 12)
+    return times(big, joint)
+
+
+def s_candy(c, w, r):
+    m = small(skeleton(c, w, 10))
+    stripe = pattern(m.size, lambda x, y: (x + y) % 9 < 4)
+    return plus(outline(m, 1), times(m, stripe))
+
+
+def s_cat(c, w, r):
+    soft = font_glyph(c, w, COMIC).filter(ImageFilter.GaussianBlur(S * .8))
+    cell = small(soft.point(lambda v: 255 if v > 100 else 0))
+    d = ImageDraw.Draw(cell)
+    for a, tip, b in ((1, 2, w * .42), (w - 2, w - 3, w * .58)):    # ears
+        d.polygon([(a, TOP + 6), (tip, 1), (b, TOP + 3)], fill=255)
+        d.line([(a + (2 if a < w / 2 else -2), TOP - 1), (tip, 5)], fill=0)
+    return cell
+
+
+def s_marker(c, w, r):
+    return small(skeleton(c, w, 12, jitter=.5, rng=r))
+
+
+def s_giant(c, w, r):
+    return small(font_glyph(c, w, FAT))
+
+
+def s_tower(c, w, r):
+    m = small(font_glyph(c, w, TALL))
+    return minus(m, minus(erode(m, 2), erode(m, 3)))
+
+
+# The letter sets ("atlases"): drawing, tilt, font of the small words, layout
+ATLASES = [
+    (s_tag, 3, COMIC, 0), (s_business, 0, SERIF_UP, 0), (s_playful, 7, COMIC, 0),
+    (s_sleek, 0, SANS, 0), (s_bubbly, -3, COMIC, 0), (s_3d, 0, FAT, 0),
+    (s_throwup, -4, COMIC, 0), (s_stripes, 0, TALL, 0), (s_drip, 2, COMIC, 0),
+    (s_sticker, 5, SERIF, 0), (s_wild, -3, SERIF, 0), (s_brick, 0, FAT, 0),
+    (s_spray, 0, COMIC, 0), (s_split, 3, TALL, 0), (s_neon, 0, COMIC, 0),
+    (s_pixel, 0, MONO, 0), (s_blocks, -2, FAT, 0), (s_melt, 3, COMIC, 0),
+    (s_stencil, 0, TALL, 0), (s_chalk, 2, SERIF, 0), (s_checker, -3, FAT, 0),
+    (s_led, 0, MONO, 0), (s_speed, 0, SERIF, 0), (s_shadow, 2, SERIF, 0),
+    (s_wave, 0, COMIC, 0), (s_stitch, -2, SERIF, 0), (s_halftone, 3, FAT, 0),
+    (s_splat, 5, COMIC, 0), (s_paper, 0, SERIF_UP, 0), (s_typewriter, 0, MONO, 0),
+    (s_disco, 4, FAT, 0), (s_snow, 0, SANS, 0), (s_inline, 0, FAT, 0),
+    (s_stars, 0, SERIF, 0), (s_calligraphy, 0, SERIF, 0), (s_robot, 0, MONO, 0),
+    (s_bones, 3, COMIC, 0), (s_candy, 0, COMIC, 0), (s_cat, 4, COMIC, 0),
+    (s_giant, 0, FAT, 1), (s_tower, 0, TALL, 1), (s_bubbly, -4, COMIC, 1),
+    (s_marker, 5, COMIC, 1),
+]
+
+# What can be chosen: name, atlas, scene (decor.py) or None, black on white.
+# New ones go at the end, so a saved choice keeps its meaning.
+FIRST = ['Graffiti', 'Zakelijk', 'Speels', 'Strak', 'Bubbly', 'Blok 3D', 'Throw-up',
+         'Matroos', 'Druipverf', 'Sticker', 'Wildstyle', 'Baksteen', 'Spuitbus', 'Zigzag',
+         'Neon', 'Pixel', 'Skyline', 'Gesmolten', 'Stencil', 'Krijtbord', 'Finishvlag',
+         'Stationsbord', 'Haast', 'Retro', 'Golfslag', 'Naaiwerk', 'Stripboek',
+         'Verfspetters', 'Krant', 'Typemachine', 'Disco', 'Winter', 'Dubbel',
+         'Sterrenhemel', 'Kalligrafie', 'Robot']
+STYLES = [(name, i, None, False) for i, name in enumerate(FIRST)]
+STYLES += [
+    ('Halloween', 36, 'halloween', False), ('Kerst', 37, 'christmas', False),
+    ('Moeras', 24, 'swamp', False), ('Poes', 38, 'whiskers', False),
+    ('Sinterklaas', 4, 'saint', False), ('Ruimte', 14, 'space', False),
+    ('Liefde', 2, 'love', False), ('Zomer', 7, 'summer', False),
+    ('Oceaan', 6, 'ocean', False), ('Feestje', 30, 'party', False),
+    ('Koffiepauze', 29, 'coffee', False), ('Onweer', 13, 'thunder', False),
+    ('Reus', 39, None, False), ('Toren', 40, None, False),
+    ('Mega bubbel', 41, None, False), ('Dikke stift', 42, None, False),
+    ('Reus wit', 39, None, True), ('Dagblad', 28, None, True),
+    ('Inkt', 0, None, True),
+]
+# Edge to edge: the letters are stretched on the watch (src/c/fill.c)
+FILLED = len(STYLES)
+STYLES += [
+    ('Vol', 39, None, False), ('Vol wit', 39, None, True), ('Vol bubbel', 41, None, False),
+    ('Vol stift', 42, None, False), ('Vol toren', 40, None, False),
+    ('Vol graffiti', 0, None, False), ('Vol baksteen', 11, None, False),
+    ('Vol blokken', 16, None, False),
 ]
 
 
-def glyph(style, ch):
-    _, fn, angle, _ = STYLES[style]
-    cell = fn(ch, WIDTH[ch], random.Random(style * 1000 + ord(ch)))
+def glyph(atlas_index, ch):
+    fn, angle, _, _ = ATLASES[atlas_index]
+    cell = fn(ch, WIDTH[ch], random.Random(atlas_index * 1000 + ord(ch)))
     tilt = angle * (1 if CHARS.index(ch) % 2 else -1)
     if tilt:
-        cell = cell.rotate(tilt, resample=Image.BICUBIC, center=(cell.width / 2, 36))
+        cell = cell.rotate(tilt, resample=Image.BICUBIC, center=(cell.width / 2, H * .58))
         cell = cell.point(lambda v: 255 if v > 118 else 0)
     return cell
 
 
 def word(style, text):
     w, h = WORD_BOX[text]
-    f = ImageFont.truetype(STYLES[style][3], 200)
+    f = ImageFont.truetype(ATLASES[style][2], 200)
     box = f.getbbox(text)
     g = Image.new('L', (box[2] - box[0], box[3] - box[1]), 0)
     ImageDraw.Draw(g).text((-box[0], -box[1]), text, font=f, fill=255)
@@ -565,31 +644,36 @@ def word(style, text):
 
 
 # -------------------------------------------------------------------- atlas ---
-def pack():
+def pack(height):
     """Boxes of all glyphs and words in an atlas 144 pixels wide."""
-    boxes, rows = {}, []
-    items = [(c, WIDTH[c], H) for c in CHARS] + [(t, *WORD_BOX[t]) for t in WORDS]
+    boxes, lines = {}, []
+    items = [(c, WIDTH[c], height) for c in CHARS] + [(t, *WORD_BOX[t]) for t in WORDS]
     for name, w, h in sorted(items, key=lambda i: (-i[2], -i[1])):
-        for row in rows:        # first row of this height with room
-            if row[1] == h and row[2] + w <= 144:
+        for line in lines:      # first row of this height with room
+            if line[1] == h and line[2] + w <= 144:
                 break
         else:
-            row = [rows[-1][0] + rows[-1][1] if rows else 0, h, 0]
-            rows.append(row)
-        boxes[name] = (row[2], row[0], w, h)
-        row[2] += w
-    return boxes, rows[-1][0] + rows[-1][1]
+            line = [lines[-1][0] + lines[-1][1] if lines else 0, h, 0]
+            lines.append(line)
+        boxes[name] = (line[2], line[0], w, h)
+        line[2] += w
+    return boxes, lines[-1][0] + lines[-1][1]
 
 
-BOXES, ATLAS_H = pack()
+LAYOUTS = [pack(h) for h in HEIGHTS]
 
 
-def atlas(style):
-    im = Image.new('L', (144, ATLAS_H), 0)
+def atlas(index):
+    global H
+    layout = ATLASES[index][3]
+    H = HEIGHTS[layout]
+    boxes, height = LAYOUTS[layout]
+    im = Image.new('L', (144, height), 0)
     for c in CHARS:
-        im.paste(glyph(style, c), BOXES[c][:2])
+        im.paste(glyph(index, c), boxes[c][:2])
     for t in WORDS:
-        im.paste(word(style, t), BOXES[t][:2])
+        im.paste(word(index, t), boxes[t][:2])
+    H = HEIGHTS[0]
     return im.convert('1', dither=Image.Dither.NONE)
 
 
@@ -636,42 +720,63 @@ def pack_bytes(image):
 
 def main():
     total = 0
-    for i in range(len(STYLES)):
-        image = atlas(i)
-        image.save(f'tools/atlases/s{i:02d}.png')
-        data = pack_bytes(image)
-        open(f'resources/styles/s{i:02d}.bin', 'wb').write(data)
-        total += len(data)
-    names = CHARS.replace('É', 'e')     # 'e' stands for É in the C code
+    scenes = [scene.__name__ for scene in decor.SCENES]
+    for kind, count, draw in (('a', len(ATLASES), atlas),
+                              ('d', len(scenes), lambda i: decor.SCENES[i]().convert('1'))):
+        for i in range(count):
+            data = pack_bytes(draw(i))
+            open(f'resources/styles/{kind}{i:02d}.bin', 'wb').write(data)
+            total += len(data)
+
     out = ['// Generated by tools/gen.py', '#pragma once', '',
-           f'#define STYLE_COUNT {len(STYLES)}', f'#define ATLAS_HEIGHT {ATLAS_H}', '',
+           f'#define STYLE_COUNT {len(STYLES)}', f'#define LAYOUT_COUNT {len(HEIGHTS)}',
+           f'#define SCENE_HEIGHT 168', '',
            '// The characters, in the order of GLYPHS; e stands for É.',
-           f'static const char GLYPH_CHARS[] = "{names}";', '',
-           'static const GRect GLYPHS[] = {']
-    out += ['  {{%d, %d}, {%d, %d}},' % BOXES[c] for c in CHARS]
-    out += ['};', '', 'typedef enum { ' + ', '.join(
-        'WORD_' + t.upper().replace(' ', '_') for t in WORDS) + ' } Word;', '',
-        'static const GRect WORDS[] = {']
-    out += ['  {{%d, %d}, {%d, %d}},' % BOXES[t] for t in WORDS]
-    out += ['};', '', 'static const uint32_t STYLE_RESOURCES[STYLE_COUNT] = {']
-    out += [f'  RESOURCE_ID_STYLE_{i:02d},' for i in range(len(STYLES))]
+           f'static const char GLYPH_CHARS[] = "{CHARS.replace("É", "e")}";', '',
+           'typedef enum { ' + ', '.join(
+               'WORD_' + t.upper().replace(' ', '_') for t in WORDS) + ' } Word;', '']
+    for name, keys in (('GLYPHS', CHARS), ('WORDS', WORDS)):
+        out.append(f'static const GRect {name}[LAYOUT_COUNT][{len(keys)}] = {{')
+        for boxes, _ in LAYOUTS:
+            out.append('  {')
+            out += ['    {{%d, %d}, {%d, %d}},' % boxes[k] for k in keys]
+            out.append('  },')
+        out += ['};', '']
+    out += ['static const int16_t ATLAS_HEIGHTS[LAYOUT_COUNT] = {'
+            + ', '.join(str(h) for _, h in LAYOUTS) + '};', '',
+            'typedef struct {', '  uint32_t atlas;', '  uint32_t scene;     // 0: none',
+            '  uint8_t layout;', '  bool inverted;', '  bool filled;        // edge to edge',
+            '} Style;', '',
+            'static const Style STYLES[STYLE_COUNT] = {']
+    for i, (name, index, scene, inverted) in enumerate(STYLES):
+        res = f'RESOURCE_ID_SCENE_{scenes.index(scene):02d}' if scene else '0'
+        out.append(f'  {{RESOURCE_ID_ATLAS_{index:02d}, {res}, {ATLASES[index][3]}, '
+                   f'{"true" if inverted else "false"}, {"true" if i >= FILLED else "false"}}},   // {name}')
     out += ['};', '']
     open('src/c/atlas.h', 'w').write('\n'.join(out))
-    names_js = ', '.join("'%s'" % n for n, *_ in STYLES)
-    open('src/pkjs/styles.js', 'w').write(
-        '// Generated by tools/gen.py\nvar NAMES = [' + names_js + '];\n'
-        'var PICTURES = [\n' + ''.join("  '%s',\n" % picture(i) for i in range(len(STYLES)))
-        + '];\nmodule.exports = {names: NAMES, pictures: PICTURES};\n')
-    print(len(STYLES), 'styles,', total, 'bytes packed; atlas height', ATLAS_H)
 
-
-def picture(style):
-    """A small example of the style for the settings page, as base64 PNG."""
     import preview
-    buffer = io.BytesIO()
-    preview.face(style, 14, 24, atlas(style).convert('L')).convert('1').save(
-        buffer, 'PNG', optimize=True)
-    return base64.b64encode(buffer.getvalue()).decode()
+    pictures = []
+    for i in range(len(STYLES)):
+        buffer = io.BytesIO()
+        preview.face(i, 14, 24).convert('1').save(buffer, 'PNG', optimize=True)
+        pictures.append(base64.b64encode(buffer.getvalue()).decode())
+    names = ', '.join("'%s'" % n for n, *_ in STYLES)
+    open('src/pkjs/styles.js', 'w').write(
+        '// Generated by tools/gen.py\nvar NAMES = [' + names + '];\nvar PICTURES = [\n'
+        + ''.join("  '%s',\n" % p for p in pictures)
+        + '];\nmodule.exports = {names: NAMES, pictures: PICTURES};\n')
+
+    # package.json: the resources
+    package = json.load(open('package.json'))
+    media = package['pebble']['resources']['media'][:1]
+    media += [{'type': 'raw', 'name': f'ATLAS_{i:02d}', 'file': f'styles/a{i:02d}.bin'}
+              for i in range(len(ATLASES))]
+    media += [{'type': 'raw', 'name': f'SCENE_{i:02d}', 'file': f'styles/d{i:02d}.bin'}
+              for i in range(len(scenes))]
+    package['pebble']['resources']['media'] = media
+    json.dump(package, open('package.json', 'w'), indent=2)
+    print(len(STYLES), 'styles,', len(ATLASES), 'atlases,', total, 'bytes packed')
 
 
 if __name__ == '__main__':

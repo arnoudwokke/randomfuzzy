@@ -1,7 +1,7 @@
 {
   "name": "randomfuzzy",
   "author": "Arnoud",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "keywords": [
     "pebble-app"
   ],
@@ -20,7 +20,8 @@
     },
     "messageKeys": [
       "STYLE",
-      "HOURS"
+      "HOURS",
+      "INTERVAL"
     ],
     "resources": {
       "media": [
@@ -32,183 +33,278 @@
         },
         {
           "type": "raw",
-          "name": "STYLE_00",
-          "file": "styles/s00.bin"
+          "name": "ATLAS_00",
+          "file": "styles/a00.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_01",
-          "file": "styles/s01.bin"
+          "name": "ATLAS_01",
+          "file": "styles/a01.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_02",
-          "file": "styles/s02.bin"
+          "name": "ATLAS_02",
+          "file": "styles/a02.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_03",
-          "file": "styles/s03.bin"
+          "name": "ATLAS_03",
+          "file": "styles/a03.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_04",
-          "file": "styles/s04.bin"
+          "name": "ATLAS_04",
+          "file": "styles/a04.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_05",
-          "file": "styles/s05.bin"
+          "name": "ATLAS_05",
+          "file": "styles/a05.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_06",
-          "file": "styles/s06.bin"
+          "name": "ATLAS_06",
+          "file": "styles/a06.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_07",
-          "file": "styles/s07.bin"
+          "name": "ATLAS_07",
+          "file": "styles/a07.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_08",
-          "file": "styles/s08.bin"
+          "name": "ATLAS_08",
+          "file": "styles/a08.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_09",
-          "file": "styles/s09.bin"
+          "name": "ATLAS_09",
+          "file": "styles/a09.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_10",
-          "file": "styles/s10.bin"
+          "name": "ATLAS_10",
+          "file": "styles/a10.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_11",
-          "file": "styles/s11.bin"
+          "name": "ATLAS_11",
+          "file": "styles/a11.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_12",
-          "file": "styles/s12.bin"
+          "name": "ATLAS_12",
+          "file": "styles/a12.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_13",
-          "file": "styles/s13.bin"
+          "name": "ATLAS_13",
+          "file": "styles/a13.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_14",
-          "file": "styles/s14.bin"
+          "name": "ATLAS_14",
+          "file": "styles/a14.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_15",
-          "file": "styles/s15.bin"
+          "name": "ATLAS_15",
+          "file": "styles/a15.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_16",
-          "file": "styles/s16.bin"
+          "name": "ATLAS_16",
+          "file": "styles/a16.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_17",
-          "file": "styles/s17.bin"
+          "name": "ATLAS_17",
+          "file": "styles/a17.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_18",
-          "file": "styles/s18.bin"
+          "name": "ATLAS_18",
+          "file": "styles/a18.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_19",
-          "file": "styles/s19.bin"
+          "name": "ATLAS_19",
+          "file": "styles/a19.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_20",
-          "file": "styles/s20.bin"
+          "name": "ATLAS_20",
+          "file": "styles/a20.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_21",
-          "file": "styles/s21.bin"
+          "name": "ATLAS_21",
+          "file": "styles/a21.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_22",
-          "file": "styles/s22.bin"
+          "name": "ATLAS_22",
+          "file": "styles/a22.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_23",
-          "file": "styles/s23.bin"
+          "name": "ATLAS_23",
+          "file": "styles/a23.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_24",
-          "file": "styles/s24.bin"
+          "name": "ATLAS_24",
+          "file": "styles/a24.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_25",
-          "file": "styles/s25.bin"
+          "name": "ATLAS_25",
+          "file": "styles/a25.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_26",
-          "file": "styles/s26.bin"
+          "name": "ATLAS_26",
+          "file": "styles/a26.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_27",
-          "file": "styles/s27.bin"
+          "name": "ATLAS_27",
+          "file": "styles/a27.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_28",
-          "file": "styles/s28.bin"
+          "name": "ATLAS_28",
+          "file": "styles/a28.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_29",
-          "file": "styles/s29.bin"
+          "name": "ATLAS_29",
+          "file": "styles/a29.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_30",
-          "file": "styles/s30.bin"
+          "name": "ATLAS_30",
+          "file": "styles/a30.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_31",
-          "file": "styles/s31.bin"
+          "name": "ATLAS_31",
+          "file": "styles/a31.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_32",
-          "file": "styles/s32.bin"
+          "name": "ATLAS_32",
+          "file": "styles/a32.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_33",
-          "file": "styles/s33.bin"
+          "name": "ATLAS_33",
+          "file": "styles/a33.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_34",
-          "file": "styles/s34.bin"
+          "name": "ATLAS_34",
+          "file": "styles/a34.bin"
         },
         {
           "type": "raw",
-          "name": "STYLE_35",
-          "file": "styles/s35.bin"
+          "name": "ATLAS_35",
+          "file": "styles/a35.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ATLAS_36",
+          "file": "styles/a36.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ATLAS_37",
+          "file": "styles/a37.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ATLAS_38",
+          "file": "styles/a38.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ATLAS_39",
+          "file": "styles/a39.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ATLAS_40",
+          "file": "styles/a40.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ATLAS_41",
+          "file": "styles/a41.bin"
+        },
+        {
+          "type": "raw",
+          "name": "ATLAS_42",
+          "file": "styles/a42.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_00",
+          "file": "styles/d00.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_01",
+          "file": "styles/d01.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_02",
+          "file": "styles/d02.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_03",
+          "file": "styles/d03.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_04",
+          "file": "styles/d04.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_05",
+          "file": "styles/d05.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_06",
+          "file": "styles/d06.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_07",
+          "file": "styles/d07.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_08",
+          "file": "styles/d08.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_09",
+          "file": "styles/d09.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_10",
+          "file": "styles/d10.bin"
+        },
+        {
+          "type": "raw",
+          "name": "SCENE_11",
+          "file": "styles/d11.bin"
         }
       ]
     },

@@ -4,6 +4,7 @@
 // tools/preview.py draws the face the same way: keep the two alike.
 #include <pebble.h>
 #include "atlas.h"
+#include "fill.h"
 #include "unpack.h"
 
 #define LEET_HOUR 13
@@ -17,35 +18,46 @@ static const char *const NAMES[12] = {"TWAALF", "eeN", "TWEE", "DRIE", "VIER", "
 static Window *s_window;
 static Layer *s_layer;
 static GBitmap *s_atlas;
+static GBitmap *s_scene;       // decorations, if the style has them
+static GBitmap *s_word;        // one stretched word, for edge to edge styles
 static int s_style = -1;
 static int s_chosen = -1;       // the style picked in the settings, or -1
 static int32_t s_until;         // until when (seconds since 1970); 0: for good
 
 #define KEY_CHOSEN 1
 #define KEY_UNTIL 2
+#define KEY_INTERVAL 3
+
+static int s_interval = 2;      // minutes between two styles, when automatic
 static struct tm s_now;
 
-// A part of the atlas in white, with a black edge so it can overlap others.
-static void prv_stamp(GContext *ctx, GRect box, int x, int y) {
+static const Style *prv_style(void) {
+  return &STYLES[s_style < 0 ? 0 : s_style];
+}
+
+// A part of a bitmap in the ink colour, with an edge in the background colour so
+// it can overlap others.
+static void prv_stamp(GContext *ctx, GBitmap *from, GRect box, int x, int y) {
   static const int8_t EDGE[][2] = {{-2, -1}, {-2, 1}, {2, -1}, {2, 1}, {-1, -2}, {1, -2},
                                    {-1, 2},  {1, 2},  {-2, 0}, {2, 0}, {0, -2},  {0, 2}};
-  GBitmap *part = gbitmap_create_as_sub_bitmap(s_atlas, box);
+  GBitmap *part = from ? gbitmap_create_as_sub_bitmap(from, box) : NULL;
   if (!part) {
     return;
   }
-  graphics_context_set_compositing_mode(ctx, GCompOpClear);
+  const bool inverted = prv_style()->inverted;
+  graphics_context_set_compositing_mode(ctx, inverted ? GCompOpOr : GCompOpClear);
   for (unsigned i = 0; i < ARRAY_LENGTH(EDGE); i++) {
     graphics_draw_bitmap_in_rect(
         ctx, part, GRect(x + EDGE[i][0], y + EDGE[i][1], box.size.w, box.size.h));
   }
-  graphics_context_set_compositing_mode(ctx, GCompOpOr);
+  graphics_context_set_compositing_mode(ctx, inverted ? GCompOpClear : GCompOpOr);
   graphics_draw_bitmap_in_rect(ctx, part, GRect(x, y, box.size.w, box.size.h));
   gbitmap_destroy(part);
 }
 
 static GRect prv_glyph(char c) {
   const char *found = strchr(GLYPH_CHARS, c);
-  return GLYPHS[found ? found - GLYPH_CHARS : 0];
+  return GLYPHS[prv_style()->layout][found ? found - GLYPH_CHARS : 0];
 }
 
 // A word in big letters, centred; long words let their letters overlap.
@@ -62,85 +74,155 @@ static void prv_big_word(GContext *ctx, const char *text, int y) {
   int x = (144 - sum - gap * (n - 1)) / 2;
   for (int i = 0; i < n; i++) {
     const GRect box = prv_glyph(text[i]);
-    prv_stamp(ctx, box, x, y + (i % 2 ? 2 : 0));
+    prv_stamp(ctx, s_atlas, box, x, y + (i % 2 ? 2 : 0));
     x += box.size.w + gap;
   }
 }
 
+// A word stretched from edge to edge, top at `y`.
+static void prv_filled_word(GContext *ctx, const char *text, int y) {
+  FillBox boxes[8];
+  int n = strlen(text);
+  n = n > 8 ? 8 : n;
+  for (int i = 0; i < n; i++) {
+    const GRect box = prv_glyph(text[i]);
+    boxes[i] = (FillBox){box.origin.x, box.origin.y, box.size.w, box.size.h};
+  }
+  fill_word(gbitmap_get_data(s_atlas), gbitmap_get_bytes_per_row(s_atlas), boxes, n,
+            gbitmap_get_data(s_word), gbitmap_get_bytes_per_row(s_word));
+  graphics_context_set_compositing_mode(ctx, prv_style()->inverted ? GCompOpClear : GCompOpOr);
+  graphics_draw_bitmap_in_rect(ctx, s_word, GRect(0, y, 144, FILL_HEIGHT));
+}
+
+// A big word: stretched when `filled`, else centred.
+static void prv_word(GContext *ctx, const char *text, int y, bool filled) {
+  if (filled) {
+    prv_filled_word(ctx, text, y);
+  } else {
+    prv_big_word(ctx, text, y);
+  }
+}
+
+static void prv_small_word(GContext *ctx, Word word, int x, int y) {
+  prv_stamp(ctx, s_atlas, WORDS[prv_style()->layout][word], x, y);
+}
+
 static void prv_ruler(GContext *ctx, int minute) {
-  const int x0 = 8, width = 127, y = 157;
-  graphics_context_set_stroke_color(ctx, GColorWhite);
-  graphics_context_set_fill_color(ctx, GColorWhite);
+  // a thin ruler under huge and edge to edge letters
+  const bool huge = prv_style()->layout != 0 || prv_style()->filled;
+  const GColor ink = prv_style()->inverted ? GColorBlack : GColorWhite;
+  const int x0 = 8, width = 127, y = huge ? 165 : 157;
+  graphics_context_set_stroke_color(ctx, ink);
+  graphics_context_set_fill_color(ctx, ink);
   graphics_draw_line(ctx, GPoint(x0, y), GPoint(x0 + width, y));
   for (int quarter = 0; quarter <= 4; quarter++) {
     const int x = x0 + width * quarter / 4;
-    const int half = (quarter == 0 || quarter == 4) ? 6 : 3;
+    const bool end = quarter == 0 || quarter == 4;
+    const int half = huge ? 2 : (end ? 6 : 3);
     graphics_draw_line(ctx, GPoint(x, y - half), GPoint(x, y + half));
   }
-  graphics_fill_circle(ctx, GPoint(x0 + width * minute / 60, y), 5);
+  graphics_fill_circle(ctx, GPoint(x0 + width * minute / 60, y), huge ? 2 : 5);
 }
 
 static void prv_draw(Layer *layer, GContext *ctx) {
-  graphics_context_set_fill_color(ctx, GColorBlack);
+  const bool inverted = prv_style()->inverted;
+  graphics_context_set_fill_color(ctx, inverted ? GColorWhite : GColorBlack);
   graphics_fill_rect(ctx, layer_get_bounds(layer), 0, GCornerNone);
   if (!s_atlas) {
     return;
   }
-  // With Timeline Quick View the words move together and the ruler goes.
+  // With Timeline Quick View the words move together; ruler and scene go.
   const bool obstructed =
       layer_get_unobstructed_bounds(layer).size.h < layer_get_bounds(layer).size.h;
-  const int y1 = obstructed ? 4 : 17;
-  const int y2 = obstructed ? 55 : 87;
-  const int middle = obstructed ? 52 : 78;
+  const bool huge = prv_style()->layout != 0;
+  const bool filled = prv_style()->filled && s_word && !obstructed;
   const int hour = s_now.tm_hour, minute = s_now.tm_min;
+  const bool leet = hour == LEET_HOUR && minute >= LEET_FROM && minute <= LEET_MINUTE;
+  const char *first = leet ? "" : NAMES[hour % 12];
+  int y1 = obstructed ? 4 : 17;
+  int y2 = obstructed ? 55 : 87;
+  int middle = obstructed ? 52 : 78;
+  if (huge) {
+    y1 = obstructed ? -9 : (first[0] == 'e' ? 12 : -4);
+    y2 = obstructed ? 39 : 82;
+    middle = obstructed ? 46 : 72;
+  }
+  if (filled) {
+    y1 = 0;
+    y2 = 83;
+    middle = 71;
+  }
 
-  if (hour == LEET_HOUR && minute >= LEET_FROM && minute <= LEET_MINUTE) {
+  if (leet) {
     const int left = LEET_MINUTE - minute;
     if (left == 0) {
-      prv_big_word(ctx, "HAPPY", y1);
-      prv_big_word(ctx, "LEET", y2);
+      prv_word(ctx, "HAPPY", y1, filled);
+      prv_word(ctx, "LEET", y2, filled);
     } else {
       const char digit[2] = {(char)('0' + left), '\0'};
-      prv_big_word(ctx, digit, y1);
-      prv_big_word(ctx, "1337", y2);
-      prv_stamp(ctx, WORDS[WORD_NOG], 8, -1);
-      const GRect words = WORDS[left > 1 ? WORD_MINUTEN_NAAR : WORD_MINUUT_NAAR];
-      prv_stamp(ctx, words, (144 - words.size.w) / 2, middle);
+      prv_word(ctx, digit, y1, filled);
+      prv_word(ctx, "1337", y2, filled);
+      prv_small_word(ctx, WORD_NOG, 8, -1);
+      const Word word = left > 1 ? WORD_MINUTEN_NAAR : WORD_MINUUT_NAAR;
+      prv_small_word(ctx, word, (144 - WORDS[prv_style()->layout][word].size.w) / 2, middle);
     }
   } else {
-    prv_big_word(ctx, NAMES[hour % 12], y1);
-    prv_big_word(ctx, NAMES[(hour + 1) % 12], y2);
-    prv_stamp(ctx, WORDS[WORD_TUSSEN], 24, -1);
-    prv_stamp(ctx, WORDS[WORD_EN], 106, middle);
+    prv_word(ctx, first, y1, filled);
+    prv_word(ctx, NAMES[(hour + 1) % 12], y2, filled);
+    if (s_scene && !obstructed) {
+      prv_stamp(ctx, s_scene, GRect(0, 0, 144, SCENE_HEIGHT), 0, 0);
+    }
+    prv_small_word(ctx, WORD_TUSSEN, 24, -1);
+    prv_small_word(ctx, WORD_EN, 106, middle);
   }
   if (!obstructed) {
     prv_ruler(ctx, minute);
   }
 }
 
-// The style's atlas, unpacked from its resource into memory.
-static bool prv_load_style(int style) {
-  if (!s_atlas) {
-    s_atlas = gbitmap_create_blank(GSize(144, ATLAS_HEIGHT), GBitmapFormat1Bit);
-  }
-  if (!s_atlas) {
-    return false;
-  }
-  const ResHandle handle = resource_get_handle(STYLE_RESOURCES[style]);
+// A packed resource as a new bitmap of 144 x `height`.
+static GBitmap *prv_unpacked(uint32_t resource, int height) {
+  GBitmap *bitmap = gbitmap_create_blank(GSize(144, height), GBitmapFormat1Bit);
+  const ResHandle handle = resource_get_handle(resource);
   const size_t size = resource_size(handle);
   uint8_t *packed = malloc(size);
-  if (!packed) {
-    return false;
+  if (bitmap && packed) {
+    resource_load(handle, packed, size);
+    unpack(packed, size, gbitmap_get_data(bitmap), gbitmap_get_bytes_per_row(bitmap), height);
+  } else if (bitmap) {
+    gbitmap_destroy(bitmap);
+    bitmap = NULL;
   }
-  resource_load(handle, packed, size);
-  unpack(packed, size, gbitmap_get_data(s_atlas), gbitmap_get_bytes_per_row(s_atlas),
-         ATLAS_HEIGHT);
   free(packed);
-  return true;
+  return bitmap;
 }
 
-// The picked style while it lasts; otherwise another style every quarter, and
-// the same time looks different the next day.
+static void prv_free_style(void) {
+  if (s_atlas) {
+    gbitmap_destroy(s_atlas);
+    s_atlas = NULL;
+  }
+  if (s_scene) {
+    gbitmap_destroy(s_scene);
+    s_scene = NULL;
+  }
+  if (s_word) {
+    gbitmap_destroy(s_word);
+    s_word = NULL;
+  }
+}
+
+static void prv_load_style(int style) {
+  const Style *wanted = &STYLES[style];
+  prv_free_style();
+  s_style = style;
+  s_atlas = prv_unpacked(wanted->atlas, ATLAS_HEIGHTS[wanted->layout]);
+  s_scene = wanted->scene ? prv_unpacked(wanted->scene, SCENE_HEIGHT) : NULL;
+  s_word = wanted->filled ? gbitmap_create_blank(GSize(144, FILL_HEIGHT), GBitmapFormat1Bit) : NULL;
+}
+
+// The picked style while it lasts; otherwise the next one every `s_interval`
+// minutes, in steps of 7 so that look-alikes do not follow each other.
 static void prv_update(const struct tm *t) {
   s_now = *t;
   if (s_chosen >= 0 && s_until != 0 && time(NULL) >= s_until) {
@@ -148,10 +230,11 @@ static void prv_update(const struct tm *t) {
     persist_delete(KEY_CHOSEN);
     persist_delete(KEY_UNTIL);
   }
-  const int automatic = (t->tm_yday * 7 + t->tm_hour * 4 + t->tm_min / 15) % STYLE_COUNT;
+  const int slot = (t->tm_yday * 24 * 60 + t->tm_hour * 60 + t->tm_min) / s_interval;
+  const int automatic = (slot * 7 + t->tm_yday) % STYLE_COUNT;
   const int style = s_chosen >= 0 ? s_chosen : automatic;
-  if (style != s_style && prv_load_style(style)) {
-    s_style = style;
+  if (style != s_style || !s_atlas) {
+    prv_load_style(style);
   }
   layer_mark_dirty(s_layer);
 }
@@ -161,10 +244,16 @@ static void prv_refresh(void) {
   prv_update(localtime(&now));
 }
 
-// From the settings page: STYLE (-1: automatic) and HOURS (0: for good).
+// From the settings page: STYLE (-1: automatic), HOURS (0: for good) and
+// INTERVAL (minutes between styles).
 static void prv_received(DictionaryIterator *received, void *context) {
   const Tuple *style = dict_find(received, MESSAGE_KEY_STYLE);
   const Tuple *hours = dict_find(received, MESSAGE_KEY_HOURS);
+  const Tuple *interval = dict_find(received, MESSAGE_KEY_INTERVAL);
+  if (interval && interval->value->int32 >= 2 && interval->value->int32 <= 24 * 60) {
+    s_interval = interval->value->int32;
+    persist_write_int(KEY_INTERVAL, s_interval);
+  }
   if (!style || !hours) {
     return;
   }
@@ -195,13 +284,14 @@ static void prv_load(Window *window) {
 
 static void prv_unload(Window *window) {
   layer_destroy(s_layer);
-  if (s_atlas) {
-    gbitmap_destroy(s_atlas);
-    s_atlas = NULL;
-  }
+  prv_free_style();
 }
 
 int main(void) {
+  if (persist_exists(KEY_INTERVAL)) {
+    const int interval = persist_read_int(KEY_INTERVAL);
+    s_interval = (interval >= 2 && interval <= 24 * 60) ? interval : 2;
+  }
   if (persist_exists(KEY_CHOSEN)) {
     const int chosen = persist_read_int(KEY_CHOSEN);
     s_chosen = (chosen >= 0 && chosen < STYLE_COUNT) ? chosen : -1;
@@ -213,7 +303,7 @@ int main(void) {
                              (WindowHandlers){.load = prv_load, .unload = prv_unload});
   window_stack_push(s_window, false);
   app_message_register_inbox_received(prv_received);
-  app_message_open(64, 16);
+  app_message_open(96, 16);
   tick_timer_service_subscribe(MINUTE_UNIT, prv_tick);
   unobstructed_area_service_subscribe(
       (UnobstructedAreaHandlers){.did_change = prv_area_changed}, NULL);

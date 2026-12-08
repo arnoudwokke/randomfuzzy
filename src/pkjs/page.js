@@ -1,9 +1,18 @@
-// Builds the settings page. `chosen` is what was saved last: {style, hours}.
+// Builds the settings page. `chosen` is what was saved last:
+// {style, hours, interval}.
 var HOURS = [1, 2, 3, 4, 6, 8, 12, 24, 0];
+var INTERVALS = [2, 5, 10, 15, 30, 60, 120, 180, 240, 360, 480, 720, 1440];  // minutes
 
 module.exports = function (styles, chosen) {
   var style = typeof chosen.style === 'number' ? chosen.style : -1;
   var hours = typeof chosen.hours === 'number' ? chosen.hours : 3;
+
+  var interval = typeof chosen.interval === 'number' ? chosen.interval : 2;
+  var intervals = INTERVALS.map(function (m) {
+    var text = m < 60 ? m + ' minuten' : (m / 60) + ' uur';
+    return '<option value="' + m + '"' + (m === interval ? ' selected' : '') + '>' + text +
+      '</option>';
+  }).join('');
 
   function card(value, name, picture) {
     return '<label><input type="radio" name="style" value="' + value + '"' +
@@ -36,12 +45,14 @@ module.exports = function (styles, chosen) {
     'button{position:fixed;left:12px;right:12px;bottom:12px;padding:16px;font-size:18px;' +
     'border:0;border-radius:8px;background:#ff9d00;color:#000}' +
     '</style></head><body><h1>Random Fuzzy</h1>' +
-    '<p>Hoe lang blijft een gekozen stijl staan?</p><select id="hours">' + options +
-    '</select><p class="auto">' + card(-1, 'Automatisch: elk kwartier een andere stijl') +
+    '<p>Automatisch wisselen elke</p><select id="interval">' + intervals +
+    '</select><p>Een gekozen stijl blijft staan</p><select id="hours">' + options +
+    '</select><p class="auto">' + card(-1, 'Automatisch wisselen') +
     '</p><div class="grid">' + cards + '</div><button id="save">Opslaan</button><script>' +
     'document.getElementById("save").onclick=function(){' +
     'var s=document.querySelector("input[name=style]:checked");' +
-    'var c={style:s?Number(s.value):-1,hours:Number(document.getElementById("hours").value)};' +
+    'var c={style:s?Number(s.value):-1,hours:Number(document.getElementById("hours").value),' +
+    'interval:Number(document.getElementById("interval").value)};' +
     'location.href="pebblejs://close#"+encodeURIComponent(JSON.stringify(c));};' +
     '</script></body></html>';
 };
