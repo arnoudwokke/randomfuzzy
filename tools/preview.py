@@ -31,10 +31,10 @@ def big_word(screen, atlas, text, y):
 def face(style, hour, minute, atlas=None):
     atlas = atlas or gen.atlas(style).convert('L')
     s = Image.new('L', (144, 168), 0)
-    big_word(s, atlas, NAMES[hour % 12], 18)
-    big_word(s, atlas, NAMES[(hour + 1) % 12], 85)
+    big_word(s, atlas, NAMES[hour % 12], 17)
+    big_word(s, atlas, NAMES[(hour + 1) % 12], 87)
     stamp(s, atlas, gen.BOXES['tussen'], 24, -1)
-    stamp(s, atlas, gen.BOXES['en'], 106, 76)
+    stamp(s, atlas, gen.BOXES['en'], 106, 78)
     d = ImageDraw.Draw(s)
     y, w = 157, 127
     d.line([8, y, 8 + w, y], fill=255)

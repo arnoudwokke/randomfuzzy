@@ -1,7 +1,7 @@
 {
   "name": "randomfuzzy",
   "author": "Arnoud",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "keywords": [
     "pebble-app"
   ],
@@ -18,7 +18,10 @@
     "watchapp": {
       "watchface": true
     },
-    "messageKeys": [],
+    "messageKeys": [
+      "STYLE",
+      "HOURS"
+    ],
     "resources": {
       "media": [
         {
@@ -28,150 +31,189 @@
           "menuIcon": true
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_00",
-          "file": "styles/s00.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s00.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_01",
-          "file": "styles/s01.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s01.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_02",
-          "file": "styles/s02.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s02.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_03",
-          "file": "styles/s03.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s03.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_04",
-          "file": "styles/s04.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s04.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_05",
-          "file": "styles/s05.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s05.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_06",
-          "file": "styles/s06.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s06.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_07",
-          "file": "styles/s07.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s07.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_08",
-          "file": "styles/s08.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s08.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_09",
-          "file": "styles/s09.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s09.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_10",
-          "file": "styles/s10.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s10.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_11",
-          "file": "styles/s11.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s11.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_12",
-          "file": "styles/s12.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s12.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_13",
-          "file": "styles/s13.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s13.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_14",
-          "file": "styles/s14.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s14.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_15",
-          "file": "styles/s15.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s15.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_16",
-          "file": "styles/s16.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s16.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_17",
-          "file": "styles/s17.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s17.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_18",
-          "file": "styles/s18.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s18.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_19",
-          "file": "styles/s19.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s19.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_20",
-          "file": "styles/s20.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s20.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_21",
-          "file": "styles/s21.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s21.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_22",
-          "file": "styles/s22.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s22.bin"
         },
         {
-          "type": "bitmap",
+          "type": "raw",
           "name": "STYLE_23",
-          "file": "styles/s23.png",
-          "memoryFormat": "1Bit"
+          "file": "styles/s23.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_24",
+          "file": "styles/s24.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_25",
+          "file": "styles/s25.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_26",
+          "file": "styles/s26.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_27",
+          "file": "styles/s27.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_28",
+          "file": "styles/s28.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_29",
+          "file": "styles/s29.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_30",
+          "file": "styles/s30.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_31",
+          "file": "styles/s31.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_32",
+          "file": "styles/s32.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_33",
+          "file": "styles/s33.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_34",
+          "file": "styles/s34.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STYLE_35",
+          "file": "styles/s35.bin"
         }
       ]
-    }
+    },
+    "capabilities": [
+      "configurable"
+    ]
   }
 }

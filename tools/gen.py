@@ -3,6 +3,8 @@
 All styles share one atlas layout. Run from the project root: python3 tools/gen.py
 Needs Pillow and the OFL fonts below. The results are committed.
 """
+import base64
+import io
 import math
 import random
 
@@ -13,6 +15,9 @@ FAT = G + 'archivoblack/ArchivoBlack-Regular.ttf'
 TALL = G + 'anton/Anton-Regular.ttf'
 COMIC = G + 'comicrelief/ComicRelief-Bold.ttf'
 SERIF = G + 'crimsontext/CrimsonText-SemiBoldItalic.ttf'
+SERIF_UP = G + 'crimsontext/CrimsonText-Bold.ttf'
+SANS = G + 'dmsans/DMSans[opsz,wght].ttf'
+MONO = G + 'anonymouspro/AnonymousPro-Bold.ttf'
 
 S = 6                       # supersampling
 H, TOP = 62, 10             # glyph cell height; rows above the capitals (accents)
@@ -402,18 +407,144 @@ def s_melt(c, w, r):
     return drips(m, r, 4, 12)
 
 
-STYLES = [s_tag, s_3d, s_throwup, s_stripes, s_drip, s_sticker, s_wild, s_brick,
-          s_spray, s_split, s_neon, s_pixel, s_blocks, s_melt, s_stencil, s_chalk,
-          s_checker, s_led, s_speed, s_shadow, s_wave, s_stitch, s_halftone, s_splat]
-TILT = [3, 0, -4, 0, 2, 5, -3, 0, 0, 3, 0, 0, -2, 3, 0, 2, -3, 0, 0, 2, 0, -2, 3, 5]
-WORD_FONT = [COMIC, FAT, COMIC, TALL, COMIC, SERIF, SERIF, FAT, COMIC, TALL, COMIC, FAT,
-             FAT, COMIC, TALL, SERIF, FAT, FAT, SERIF, SERIF, COMIC, SERIF, FAT, COMIC]
+# ------------------------------------------------------------- newer styles ---
+def plain(c, w, path, pad=2, bottom=H - 1, shear=0.0):
+    """A font letter centred in its cell with `pad` empty columns."""
+    cell = Image.new('L', (w, H), 0)
+    inner = max(4, w - 2 * pad)
+    m = small(font_glyph(c, inner, path, bottom=bottom, shear=shear))
+    cell.paste(m, ((w - inner) // 2, 0))
+    return cell
+
+
+def s_business(c, w, r):
+    cell = plain(c, w, SERIF_UP, pad=1, bottom=H - 8)
+    ImageDraw.Draw(cell).line([1, H - 4, w - 2, H - 4], fill=255)
+    return cell
+
+
+def s_sleek(c, w, r):
+    return small(skeleton(c, w, 2.6))
+
+
+def s_playful(c, w, r):
+    bottom = H - 1 - r.choice([0, 6, 10])
+    cell = plain(c, w, COMIC, bottom=bottom)
+    d = ImageDraw.Draw(cell)
+    if bottom < H - 5:
+        d.ellipse([w // 2 - 3, H - 5, w // 2 + 2, H - 1], fill=255)
+    return cell
+
+
+def s_bubbly(c, w, r):
+    soft = font_glyph(c, w, FAT).filter(ImageFilter.GaussianBlur(S * 2.0))
+    m = small(soft.point(lambda v: 255 if v > 78 else 0))
+    shine = Image.new('L', m.size, 0)
+    d = ImageDraw.Draw(shine)
+    for y in range(TOP + 4, H - 6, 17):
+        d.ellipse([w * .22, y, w * .22 + 4, y + 5], fill=255)
+    return minus(m, times(shine, erode(m, 2)))
+
+
+def s_paper(c, w, r):
+    cell = plain(c, w, SERIF_UP, pad=1, bottom=H - 9)
+    d = ImageDraw.Draw(cell)
+    d.rectangle([0, H - 6, w - 1, H - 4], fill=255)
+    d.line([0, H - 2, w - 1, H - 2], fill=255)
+    return cell
+
+
+def s_typewriter(c, w, r):
+    cell = plain(c, w, MONO, pad=1, bottom=H - 2)
+    holes = Image.new('L', cell.size, 0)
+    holes.putdata([255 if r.random() < .09 else 0 for _ in range(w * H)])
+    return minus(cell, holes)
+
+
+def s_disco(c, w, r):
+    m = plain(c, w, FAT, pad=1)
+    glitter = pattern(m.size, lambda x, y: (x + y) % 8 < 5 and (x - y) % 8 < 6)
+    cell = plus(outline(m, 1), times(m, glitter))
+    d = ImageDraw.Draw(cell)
+    for _ in range(3):
+        x, y = r.randrange(3, w - 3), r.randrange(TOP, H - 3)
+        d.line([x - 3, y, x + 3, y], fill=255)
+        d.line([x, y - 3, x, y + 3], fill=255)
+    return cell
+
+
+def s_snow(c, w, r):
+    m = small(skeleton(c, w, 8, bottom=H - 2))
+    cap = minus(m, shift(m, 0, 4))      # the top edges: snow lies there
+    body = outline(m, 2)
+    cell = plus(body, dilate(cap, 1))
+    d = ImageDraw.Draw(cell)
+    for _ in range(5):
+        x, y = r.randrange(1, w - 1), r.randrange(TOP, H - 1)
+        d.point((x, y), fill=255)
+    return cell
+
+
+def s_inline(c, w, r):
+    m = plain(c, w, FAT, pad=1)
+    return minus(m, minus(erode(m, 2), erode(m, 3)))
+
+
+def s_stars(c, w, r):
+    m = small(skeleton(c, w, 8))
+    cell = Image.new('L', m.size, 0)
+    d = ImageDraw.Draw(cell)
+    px = m.load()
+    for row, y in enumerate(range(TOP + 2, H - 1, 5)):
+        for x in range(2 + (row % 2) * 2, w - 2, 5):
+            if px[x, y]:
+                d.line([x - 2, y, x + 2, y], fill=255)
+                d.line([x, y - 2, x, y + 2], fill=255)
+                d.rectangle([x - 1, y - 1, x + 1, y + 1], fill=255)
+    return cell
+
+
+def s_calligraphy(c, w, r):
+    return small(skeleton(c, w, 3, chisel=8))
+
+
+def s_robot(c, w, r):
+    m = small(skeleton(c, w, 7))
+    grid = pattern(m.size, lambda x, y: x % 6 < 5 and y % 6 < 5)
+    low = m.resize((max(1, w // 3), H // 3), Image.BOX).point(lambda v: 255 if v > 90 else 0)
+    big = low.resize((low.width * 3, low.height * 3), Image.NEAREST)
+    cell = Image.new('L', (w, H), 0)
+    cell.paste(big, (0, 0))
+    return times(cell, grid)
+
+
+# name, drawing, tilt in degrees, font of the small words
+STYLES = [
+    ('Graffiti', s_tag, 3, COMIC), ('Zakelijk', s_business, 0, SERIF_UP),
+    ('Speels', s_playful, 7, COMIC), ('Strak', s_sleek, 0, SANS),
+    ('Bubbly', s_bubbly, -3, COMIC), ('Blok 3D', s_3d, 0, FAT),
+    ('Throw-up', s_throwup, -4, COMIC), ('Matroos', s_stripes, 0, TALL),
+    ('Druipverf', s_drip, 2, COMIC), ('Sticker', s_sticker, 5, SERIF),
+    ('Wildstyle', s_wild, -3, SERIF), ('Baksteen', s_brick, 0, FAT),
+    ('Spuitbus', s_spray, 0, COMIC), ('Zigzag', s_split, 3, TALL),
+    ('Neon', s_neon, 0, COMIC), ('Pixel', s_pixel, 0, MONO),
+    ('Skyline', s_blocks, -2, FAT), ('Gesmolten', s_melt, 3, COMIC),
+    ('Stencil', s_stencil, 0, TALL), ('Krijtbord', s_chalk, 2, SERIF),
+    ('Finishvlag', s_checker, -3, FAT), ('Stationsbord', s_led, 0, MONO),
+    ('Haast', s_speed, 0, SERIF), ('Retro', s_shadow, 2, SERIF),
+    ('Golfslag', s_wave, 0, COMIC), ('Naaiwerk', s_stitch, -2, SERIF),
+    ('Stripboek', s_halftone, 3, FAT), ('Verfspetters', s_splat, 5, COMIC),
+    ('Krant', s_paper, 0, SERIF_UP), ('Typemachine', s_typewriter, 0, MONO),
+    ('Disco', s_disco, 4, FAT), ('Winter', s_snow, 0, SANS),
+    ('Dubbel', s_inline, 0, FAT), ('Sterrenhemel', s_stars, 0, SERIF),
+    ('Kalligrafie', s_calligraphy, 0, SERIF), ('Robot', s_robot, 0, MONO),
+]
 
 
 def glyph(style, ch):
-    fn = STYLES[style]
+    _, fn, angle, _ = STYLES[style]
     cell = fn(ch, WIDTH[ch], random.Random(style * 1000 + ord(ch)))
-    tilt = TILT[style] * (1 if CHARS.index(ch) % 2 else -1)
+    tilt = angle * (1 if CHARS.index(ch) % 2 else -1)
     if tilt:
         cell = cell.rotate(tilt, resample=Image.BICUBIC, center=(cell.width / 2, 36))
         cell = cell.point(lambda v: 255 if v > 118 else 0)
@@ -422,7 +553,7 @@ def glyph(style, ch):
 
 def word(style, text):
     w, h = WORD_BOX[text]
-    f = ImageFont.truetype(WORD_FONT[style], 200)
+    f = ImageFont.truetype(STYLES[style][3], 200)
     box = f.getbbox(text)
     g = Image.new('L', (box[2] - box[0], box[3] - box[1]), 0)
     ImageDraw.Draw(g).text((-box[0], -box[1]), text, font=f, fill=255)
@@ -462,12 +593,58 @@ def atlas(style):
     return im.convert('1', dither=Image.Dither.NONE)
 
 
+def rows(image):
+    """The atlas as the watch keeps it: rows of 20 bytes, leftmost pixel lowest bit."""
+    px = image.load()
+    out = []
+    for y in range(image.height):
+        row = bytearray(20)
+        for x in range(image.width):
+            if px[x, y]:
+                row[x // 8] |= 1 << (x % 8)
+        out.append(row)
+    return out
+
+
+def pack_bytes(image):
+    """Each row XOR the one above, then run lengths (src/c/unpack.c)."""
+    previous, flat = bytes(20), bytearray()
+    for row in rows(image):
+        flat += bytes(a ^ b for a, b in zip(row, previous))
+        previous = row
+    out, i = bytearray(), 0
+
+    def run_at(i):
+        n = 1
+        while i + n < len(flat) and n < 130 and flat[i + n] == flat[i]:
+            n += 1
+        return n
+
+    while i < len(flat):
+        n = run_at(i)
+        if n >= 3:                      # 128..255: the next byte, 3..130 times
+            out += bytes([128 + n - 3, flat[i]])
+            i += n
+        else:                           # 0..127: 1..128 bytes as they are
+            j = i
+            while j < len(flat) and j - i < 128 and run_at(j) < 3:
+                j += 1
+            out += bytes([j - i - 1]) + flat[i:j]
+            i = j
+    return bytes(out)
+
+
 def main():
+    total = 0
     for i in range(len(STYLES)):
-        atlas(i).save(f'resources/styles/s{i:02d}.png')
+        image = atlas(i)
+        image.save(f'tools/atlases/s{i:02d}.png')
+        data = pack_bytes(image)
+        open(f'resources/styles/s{i:02d}.bin', 'wb').write(data)
+        total += len(data)
     names = CHARS.replace('É', 'e')     # 'e' stands for É in the C code
     out = ['// Generated by tools/gen.py', '#pragma once', '',
-           f'#define STYLE_COUNT {len(STYLES)}', f'#define GLYPH_HEIGHT {H}', '',
+           f'#define STYLE_COUNT {len(STYLES)}', f'#define ATLAS_HEIGHT {ATLAS_H}', '',
            '// The characters, in the order of GLYPHS; e stands for É.',
            f'static const char GLYPH_CHARS[] = "{names}";', '',
            'static const GRect GLYPHS[] = {']
@@ -480,8 +657,21 @@ def main():
     out += [f'  RESOURCE_ID_STYLE_{i:02d},' for i in range(len(STYLES))]
     out += ['};', '']
     open('src/c/atlas.h', 'w').write('\n'.join(out))
-    print('atlas 144 x', ATLAS_H, '=', 20 * ATLAS_H + 12, 'bytes,', len(STYLES), 'styles,',
-          (20 * ATLAS_H + 12) * len(STYLES), 'total')
+    names_js = ', '.join("'%s'" % n for n, *_ in STYLES)
+    open('src/pkjs/styles.js', 'w').write(
+        '// Generated by tools/gen.py\nvar NAMES = [' + names_js + '];\n'
+        'var PICTURES = [\n' + ''.join("  '%s',\n" % picture(i) for i in range(len(STYLES)))
+        + '];\nmodule.exports = {names: NAMES, pictures: PICTURES};\n')
+    print(len(STYLES), 'styles,', total, 'bytes packed; atlas height', ATLAS_H)
+
+
+def picture(style):
+    """A small example of the style for the settings page, as base64 PNG."""
+    import preview
+    buffer = io.BytesIO()
+    preview.face(style, 14, 24, atlas(style).convert('L')).convert('1').save(
+        buffer, 'PNG', optimize=True)
+    return base64.b64encode(buffer.getvalue()).decode()
 
 
 if __name__ == '__main__':
