@@ -1,6 +1,6 @@
 # Random Fuzzy
 
-Een watchface voor de Pebble 2 Duo: **tussen twee en drie**, in 63 stijlen die elke
+Een watchface voor de Pebble 2 Duo: **tussen twee en drie**, in 59 stijlen die elke
 twee minuten wisselen (instelbaar tot 24 uur), met een liniaal voor de minuten. Van 13:30 telt hij
 af naar 1337. In de instellingen zet je een stijl een paar uur (of altijd) vast.
 

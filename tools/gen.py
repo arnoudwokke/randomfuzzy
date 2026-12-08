@@ -607,13 +607,11 @@ STYLES += [
     ('Koffiepauze', 29, 'coffee', False), ('Onweer', 13, 'thunder', False),
     ('Reus', 39, None, False), ('Toren', 40, None, False),
     ('Mega bubbel', 41, None, False), ('Dikke stift', 42, None, False),
-    ('Reus wit', 39, None, True), ('Dagblad', 28, None, True),
-    ('Inkt', 0, None, True),
 ]
 # Edge to edge: the letters are stretched on the watch (src/c/fill.c)
 FILLED = len(STYLES)
 STYLES += [
-    ('Vol', 39, None, False), ('Vol wit', 39, None, True), ('Vol bubbel', 41, None, False),
+    ('Vol', 39, None, False), ('Vol bubbel', 41, None, False),
     ('Vol stift', 42, None, False), ('Vol toren', 40, None, False),
     ('Vol graffiti', 0, None, False), ('Vol baksteen', 11, None, False),
     ('Vol blokken', 16, None, False),
