@@ -81,16 +81,23 @@ static void prv_big_word(GContext *ctx, const char *text, int y) {
 
 // A word stretched from edge to edge, top at `y`.
 static void prv_filled_word(GContext *ctx, const char *text, int y) {
+  const Style *style = prv_style();
   FillBox boxes[8];
+  uint8_t letters[8];
   int n = strlen(text);
   n = n > 8 ? 8 : n;
   for (int i = 0; i < n; i++) {
+    const char *found = strchr(GLYPH_CHARS, text[i]);
+    letters[i] = found ? found - GLYPH_CHARS : 0;
     const GRect box = prv_glyph(text[i]);
     boxes[i] = (FillBox){box.origin.x, box.origin.y, box.size.w, box.size.h};
   }
-  fill_word(gbitmap_get_data(s_atlas), gbitmap_get_bytes_per_row(s_atlas), boxes, n,
-            gbitmap_get_data(s_word), gbitmap_get_bytes_per_row(s_word));
-  graphics_context_set_compositing_mode(ctx, prv_style()->inverted ? GCompOpClear : GCompOpOr);
+  // the hourglass fills the screen from below as the hour goes by
+  const int level = 163 - s_now.tm_min * 163 / 60 - y;
+  fill_word(style->grid ? NULL : gbitmap_get_data(s_atlas), gbitmap_get_bytes_per_row(s_atlas),
+            boxes, letters, n, (FillEffect)style->effect, level, gbitmap_get_data(s_word),
+            gbitmap_get_bytes_per_row(s_word));
+  graphics_context_set_compositing_mode(ctx, GCompOpOr);
   graphics_draw_bitmap_in_rect(ctx, s_word, GRect(0, y, 144, FILL_HEIGHT));
 }
 
@@ -103,8 +110,53 @@ static void prv_word(GContext *ctx, const char *text, int y, bool filled) {
   }
 }
 
-static void prv_small_word(GContext *ctx, Word word, int x, int y) {
-  prv_stamp(ctx, s_atlas, WORDS[prv_style()->layout][word], x, y);
+// The ink of a small word within its box in the atlas.
+static GRect prv_trimmed(GRect box) {
+  const uint8_t *data = gbitmap_get_data(s_atlas);
+  const int stride = gbitmap_get_bytes_per_row(s_atlas);
+  int left = box.size.w, right = -1, top = box.size.h, bottom = -1;
+  for (int y = 0; y < box.size.h; y++) {
+    for (int x = 0; x < box.size.w; x++) {
+      const int ax = box.origin.x + x, ay = box.origin.y + y;
+      if ((data[ay * stride + (ax >> 3)] >> (ax & 7)) & 1) {
+        left = x < left ? x : left;
+        right = x > right ? x : right;
+        top = y < top ? y : top;
+        bottom = y > bottom ? y : bottom;
+      }
+    }
+  }
+  if (right < 0) {
+    return box;
+  }
+  return GRect(box.origin.x + left, box.origin.y + top, right - left + 1, bottom - top + 1);
+}
+
+static int prv_within(int value, int low, int high) {
+  return value < low ? low : (value > high ? high : value);
+}
+
+// A small word in a box with a border and a drop shadow, centred on (cx, cy),
+// so it stays readable on top of anything.
+static void prv_label(GContext *ctx, Word word, int cx, int cy) {
+  const GRect ink = prv_trimmed(WORDS[prv_style()->layout][word]);
+  const int w = ink.size.w, h = ink.size.h;
+  const int x = prv_within(cx - w / 2, 3, 144 - w - 5);
+  const int y = prv_within(cy - h / 2, 3, 168 - h - 5);
+  GBitmap *part = gbitmap_create_as_sub_bitmap(s_atlas, ink);
+  if (!part) {
+    return;
+  }
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_rect(ctx, GRect(x - 2, y - 2, w + 7, h + 7), 5, GCornersAll);   // shadow
+  graphics_fill_rect(ctx, GRect(x - 3, y - 3, w + 6, h + 6), 5, GCornersAll);
+  graphics_context_set_fill_color(ctx, GColorWhite);
+  graphics_fill_rect(ctx, GRect(x - 2, y - 2, w + 4, h + 4), 4, GCornersAll);
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_rect(ctx, GRect(x - 1, y - 1, w + 2, h + 2), 3, GCornersAll);
+  graphics_context_set_compositing_mode(ctx, GCompOpOr);
+  graphics_draw_bitmap_in_rect(ctx, part, GRect(x, y, w, h));
+  gbitmap_destroy(part);
 }
 
 static void prv_ruler(GContext *ctx, int minute) {
@@ -162,9 +214,9 @@ static void prv_draw(Layer *layer, GContext *ctx) {
       const char digit[2] = {(char)('0' + left), '\0'};
       prv_word(ctx, digit, y1, filled);
       prv_word(ctx, "1337", y2, filled);
-      prv_small_word(ctx, WORD_NOG, 8, -1);
+      prv_label(ctx, WORD_NOG, 30, 0);
       const Word word = left > 1 ? WORD_MINUTEN_NAAR : WORD_MINUUT_NAAR;
-      prv_small_word(ctx, word, (144 - WORDS[prv_style()->layout][word].size.w) / 2, middle);
+      prv_label(ctx, word, 72, middle + 12);
     }
   } else {
     prv_word(ctx, first, y1, filled);
@@ -172,8 +224,8 @@ static void prv_draw(Layer *layer, GContext *ctx) {
     if (s_scene && !obstructed) {
       prv_stamp(ctx, s_scene, GRect(0, 0, 144, SCENE_HEIGHT), 0, 0);
     }
-    prv_small_word(ctx, WORD_TUSSEN, 24, -1);
-    prv_small_word(ctx, WORD_EN, 106, middle);
+    prv_label(ctx, WORD_TUSSEN, 62, 0);
+    prv_label(ctx, WORD_EN, 123, middle + 12);
   }
   if (!obstructed) {
     prv_ruler(ctx, minute);

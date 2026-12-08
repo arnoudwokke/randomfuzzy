@@ -53,6 +53,6 @@ if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else '/tmp'
     menu_icon()
     store_icon(f'{out}/Random Fuzzy icoon 144x168.png')
-    for n, (style, hour, minute) in enumerate([(52, 14, 24), (36, 12, 45), (39, 16, 10)], 1):
+    for n, (style, hour, minute) in enumerate([(52, 14, 24), (60, 12, 45), (36, 16, 10)], 1):
         preview.face(style, hour, minute).convert('1').save(
             f'{out}/Random Fuzzy screenshot {n}.png')

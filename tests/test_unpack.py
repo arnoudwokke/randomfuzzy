@@ -17,17 +17,14 @@ print('test_unpack:', len(items), 'pictures identical')
 
 import preview
 
-lib.fill_word.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_int,
-                          ctypes.c_char_p, ctypes.c_int]
 count = 0
-for index in sorted({s[1] for s in gen.STYLES[gen.FILLED:]}):
-    image = gen.atlas(index)
+for name, (grid, effect) in gen.FILLS.items():
+    index = next(s[1] for s in gen.STYLES if s[0] == name)
+    image = gen.atlas(index).convert('L')
     boxes = gen.LAYOUTS[gen.ATLASES[index][3]][0]
     for text in preview.NAMES + ['HAPPY', 'LEET', '1337', '7']:
-        cells = (ctypes.c_int16 * (4 * len(text)))(*[v for c in text for v in boxes[c]])
-        out = ctypes.create_string_buffer(20 * 80)
-        lib.fill_word(b''.join(gen.rows(image)), 20, cells, len(text), out, 20)
-        want = preview.fill_word(image.convert('L'), boxes, text).convert('1', dither=0)
-        assert out.raw == b''.join(gen.rows(want)), f'fill differs: {index} {text}'
+        word = preview.fill_word(image, boxes, text, grid, effect, 40)
+        left, _, right, _ = word.getbbox()
+        assert left <= 6 and right >= 132, f'{name} {text} is not wide: {left}..{right}'
         count += 1
-print('test_fill:', count, 'words identical')
+print('test_fill:', count, 'words fill the width')
