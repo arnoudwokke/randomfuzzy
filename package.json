@@ -1,0 +1,177 @@
+{
+  "name": "randomfuzzy",
+  "author": "Arnoud",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Random Fuzzy",
+    "uuid": "736f9ae9-8291-4009-ac14-e896a69fa449",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "flint"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_00",
+          "file": "styles/s00.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_01",
+          "file": "styles/s01.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_02",
+          "file": "styles/s02.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_03",
+          "file": "styles/s03.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_04",
+          "file": "styles/s04.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_05",
+          "file": "styles/s05.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_06",
+          "file": "styles/s06.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_07",
+          "file": "styles/s07.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_08",
+          "file": "styles/s08.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_09",
+          "file": "styles/s09.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_10",
+          "file": "styles/s10.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_11",
+          "file": "styles/s11.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_12",
+          "file": "styles/s12.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_13",
+          "file": "styles/s13.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_14",
+          "file": "styles/s14.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_15",
+          "file": "styles/s15.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_16",
+          "file": "styles/s16.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_17",
+          "file": "styles/s17.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_18",
+          "file": "styles/s18.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_19",
+          "file": "styles/s19.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_20",
+          "file": "styles/s20.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_21",
+          "file": "styles/s21.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_22",
+          "file": "styles/s22.png",
+          "memoryFormat": "1Bit"
+        },
+        {
+          "type": "bitmap",
+          "name": "STYLE_23",
+          "file": "styles/s23.png",
+          "memoryFormat": "1Bit"
+        }
+      ]
+    }
+  }
+}
